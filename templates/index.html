@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VoxBridge — YouTube Video Translator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --card: #1a1a26;
+      --border: #2a2a40;
+      --accent: #7c6fff;
+      --accent2: #ff6fb0;
+      --text: #eeeef5;
+      --muted: #7a7a99;
+      --success: #4ade80;
+      --error: #f87171;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Ambient glow */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; left: 50%;
+      transform: translateX(-50%);
+      width: 700px; height: 500px;
+      background: radial-gradient(ellipse, rgba(124,111,255,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      position: relative;
+      z-index: 1;
+      padding: 28px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: -0.03em;
+    }
+    .logo span { color: var(--accent); }
+
+    .tagline {
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    main {
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 60px 24px 80px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 52px;
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+      margin-bottom: 16px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 300;
+      line-height: 1.6;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      padding: 14px 18px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    input::placeholder { color: var(--muted); }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 540px) { .row { grid-template-columns: 1fr; } }
+
+    .btn {
+      margin-top: 28px;
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* Progress */
+    #progress {
+      display: none;
+      margin-top: 20px;
+    }
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      transition: color 0.3s;
+    }
+    .step.active { color: var(--text); }
+    .step.done { color: var(--success); }
+    .step-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .step.active .step-dot { background: var(--accent); animation: pulse 1s infinite; }
+    .step.done .step-dot { background: var(--success); }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+    /* Result */
+    #result { display: none; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      background: rgba(74,222,128,0.12);
+      color: var(--success);
+      border: 1px solid rgba(74,222,128,0.25);
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .video-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+    .detected-lang {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .player {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    .player-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    audio {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .transcript-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      padding: 6px 16px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .transcript-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: var(--text);
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .transcript-box::-webkit-scrollbar { width: 4px; }
+    .transcript-box::-webkit-scrollbar-track { background: transparent; }
+    .transcript-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .reset-btn {
+      margin-top: 20px;
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .reset-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    #error-box {
+      display: none;
+      background: rgba(248,113,113,0.08);
+      border: 1px solid rgba(248,113,113,0.25);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--error);
+      font-size: 0.88rem;
+      margin-top: 16px;
+    }
+
+    .how-it-works {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 40px;
+    }
+    @media (max-width: 540px) { .how-it-works { grid-template-columns: 1fr 1fr; } }
+
+    .how-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+    }
+    .how-icon { font-size: 1.6rem; margin-bottom: 8px; }
+    .how-title { font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; }
+    .how-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
+
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Vox<span>Bridge</span></div>
+  <div class="tagline">YouTube Video Translator</div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Hear any video in<br><em>your language</em></h1>
+    <p>Paste a YouTube link. We transcribe, translate, and speak it — <br>powered entirely by free, open-source AI.</p>
+  </div>
+
+  <div class="card" id="form-card">
+    <label>YouTube Video URL</label>
+    <input type="text" id="url-input" placeholder="https://www.youtube.com/watch?v=..." />
+
+    <div class="row">
+      <div>
+        <label>Translate To</label>
+        <select id="lang-select">
+          {% for code, name in languages.items() %}
+          <option value="{{ code }}" {% if code == 'en' %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" id="translate-btn" onclick="startTranslation()">
+      Translate Video →
+    </button>
+
+    <div id="progress">
+      <div class="steps">
+        <div class="step" id="s1"><div class="step-dot"></div> Downloading audio from YouTube</div>
+        <div class="step" id="s2"><div class="step-dot"></div> Transcribing speech with Whisper AI</div>
+        <div class="step" id="s3"><div class="step-dot"></div> Translating text</div>
+        <div class="step" id="s4"><div class="step-dot"></div> Generating translated speech</div>
+      </div>
+    </div>
+
+    <div id="error-box"></div>
+  </div>
+
+  <div class="card" id="result">
+    <div class="result-header">
+      <span class="badge">✓ Done</span>
+    </div>
+    <div class="video-title" id="video-title"></div>
+    <div class="detected-lang" id="detected-lang"></div>
+
+    <div class="player">
+  <div class="player-label">📺 Original Video</div>
+  <div id="video-container" style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin-bottom:16px;">
+    <iframe id="yt-frame" 
+      style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;border-radius:12px;" 
+      allowfullscreen>
+    </iframe>
+  </div>
+  <div class="player-label" style="margin-top:16px;">🔊 Translated Audio</div>
+  <audio id="audio-player" controls style="width:100%;"></audio>
+</div>
+
+    <div class="transcript-tabs">
+      <button class="tab active" onclick="showTab('translated')">Translated Text</button>
+      <button class="tab" onclick="showTab('original')">Original Text</button>
+    </div>
+    <div class="transcript-box" id="transcript-text"></div>
+
+    <button class="reset-btn" onclick="reset()">← Translate another video</button>
+  </div>
+
+  <div class="how-it-works">
+    <div class="how-card">
+      <div class="how-icon">📥</div>
+      <div class="how-title">Download</div>
+      <div class="how-desc">Audio extracted via yt-dlp</div>
+    </div>
+    <div class="how-card">
+      <div class="how-icon">🎙️</div>
+      <div class="how-title">Transcribe</div>
+      <div class="how-desc">OpenAI Whisper detects & converts speech</div>
+    </div>
+    <div class="how-card">
+      <div class="how-icon">🌐</div>
+      <div class="how-title">Translate</div>
+      <div class="how-desc">Google Translate converts to your language</div>
+    </div>
+    <div class="how-card">
+      <div class="how-icon">🔊</div>
+      <div class="how-title">Speak</div>
+      <div class="how-desc">gTTS reads the translation aloud</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  VoxBridge · 100% Free & Open Source · Powered by Whisper, Google Translate & gTTS
+</footer>
+
+<script>
+  let originalText = '';
+  let translatedText = '';
+  let currentJobId = null;
+  let stepTimer = null;
+
+  function setStep(n) {
+    document.querySelectorAll('.step').forEach((s, i) => {
+      s.classList.remove('active', 'done');
+      if (i < n - 1) s.classList.add('done');
+      else if (i === n - 1) s.classList.add('active');
+    });
+  }
+
+  function simulateSteps() {
+    setStep(1);
+    stepTimer = setTimeout(() => setStep(2), 5000);
+    stepTimer = setTimeout(() => setStep(3), 18000);
+    stepTimer = setTimeout(() => setStep(4), 22000);
+  }
+
+  async function startTranslation() {
+    const url = document.getElementById('url-input').value.trim();
+    const lang = document.getElementById('lang-select').value;
+
+    if (!url) {
+      showError('Please enter a YouTube URL.');
+      return;
+    }
+    if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+      showError('Please enter a valid YouTube URL.');
+      return;
+    }
+
+    document.getElementById('error-box').style.display = 'none';
+    document.getElementById('translate-btn').disabled = true;
+    document.getElementById('translate-btn').textContent = 'Processing...';
+    document.getElementById('progress').style.display = 'block';
+    document.getElementById('result').style.display = 'none';
+    simulateSteps();
+
+    try {
+      const res = await fetch('/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, target_lang: lang })
+      });
+      const data = await res.json();
+
+      clearTimeout(stepTimer);
+
+      if (data.error) {
+        showError(data.error);
+        resetBtn();
+        return;
+      }
+
+      currentJobId = data.job_id;
+      originalText = data.original_text;
+      translatedText = data.translated_text;
+
+      document.getElementById('video-title').textContent = data.video_title;
+      document.getElementById('detected-lang').textContent =
+        `Detected: ${data.detected_language} → Translated to selected language`;
+      document.getElementById('audio-player').src = data.audio_url;
+
+// Extract YouTube video ID and embed it
+const ytUrl = document.getElementById('url-input').value.trim();
+let videoId = '';
+if (ytUrl.includes('v=')) {
+  videoId = ytUrl.split('v=')[1].split('&')[0];
+} else if (ytUrl.includes('youtu.be/')) {
+  videoId = ytUrl.split('youtu.be/')[1].split('?')[0];
+}
+if (videoId) {
+  document.getElementById('yt-frame').src = 
+    `https://www.youtube.com/embed/${videoId}?autoplay=0&enablejsapi=1`;
+}
+      document.getElementById('transcript-text').textContent = translatedText;
+
+      document.getElementById('progress').style.display = 'none';
+      document.getElementById('result').style.display = 'block';
+      resetBtn();
+    } catch (err) {
+      showError('Something went wrong. Make sure the Flask server is running.');
+      resetBtn();
+    }
+  }
+
+  function showTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('transcript-text').textContent =
+      tab === 'original' ? originalText : translatedText;
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.style.display = 'block';
+    box.textContent = '⚠ ' + msg;
+    document.getElementById('progress').style.display = 'none';
+  }
+
+  function resetBtn() {
+    document.getElementById('translate-btn').disabled = false;
+    document.getElementById('translate-btn').textContent = 'Translate Video →';
+  }
+
+// SYNC: When audio plays, sync YouTube video
+document.getElementById('audio-player').addEventListener('play', function() {
+  const iframe = document.getElementById('yt-frame');
+  const currentTime = Math.round(this.currentTime);
+  iframe.contentWindow.postMessage(JSON.stringify({
+    event: 'command',
+    func: 'seekTo',
+    args: [currentTime, true]
+  }), '*');
+  iframe.contentWindow.postMessage(JSON.stringify({
+    event: 'command',
+    func: 'playVideo'
+  }), '*');
+});
+
+// SYNC: When audio pauses, pause YouTube video too
+document.getElementById('audio-player').addEventListener('pause', function() {
+  const iframe = document.getElementById('yt-frame');
+  iframe.contentWindow.postMessage(JSON.stringify({
+    event: 'command',
+    func: 'pauseVideo'
+  }), '*');
+});
+
+// SYNC: When audio seeks, sync video position
+document.getElementById('audio-player').addEventListener('seeked', function() {
+  const iframe = document.getElementById('yt-frame');
+  const currentTime = Math.round(this.currentTime);
+  iframe.contentWindow.postMessage(JSON.stringify({
+    event: 'command',
+    func: 'seekTo',
+    args: [currentTime, true]
+  }), '*');
+});
+
+  function reset() {
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('url-input').value = '';
+    document.getElementById('progress').style.display = 'none';
+    document.getElementById('error-box').style.display = 'none';
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active', 'done'));
+    document.getElementById('audio-player').src = '';
+    resetBtn();
+  }
+</script>
+</body>
+</html>

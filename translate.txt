@@ -1,0 +1,3 @@
+cd C:\Users\nemal\Downloads\yt-translator\yt-translator
+..\venv\Scripts\activate
+python app.py
